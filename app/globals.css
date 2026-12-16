@@ -272,3 +272,26 @@ nav { display: flex; align-items: center; gap: 4px; }
   .admin-fields { grid-template-columns: 1fr; }
   .admin-fields .f-name, .admin-fields .f-cat, .admin-fields .f-img { grid-column: auto; }
 }
+
+/* Nota / invoice */
+.invoice-wrap { max-width: 760px; margin: 20px auto 0; display: grid; gap: 16px; }
+.invoice { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 32px; display: grid; gap: 20px; }
+.inv-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-bottom: 2px solid var(--pink-soft); padding-bottom: 16px; }
+.inv-logo { color: var(--ink); font-size: 26px; }
+.inv-meta { display: grid; text-align: right; }
+.inv-meta span { color: var(--ink-2); font-size: 14px; }
+.inv-buyer { margin: 0; display: grid; gap: 6px; }
+.inv-buyer div { display: grid; grid-template-columns: 180px 1fr; gap: 12px; }
+.inv-buyer dt { font-weight: 700; } .inv-buyer dd { margin: 0; }
+.inv-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.inv-table th, .inv-table td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.inv-table th:nth-child(n+2), .inv-table td:nth-child(n+2) { text-align: right; white-space: nowrap; }
+.inv-table tfoot td { font-weight: 800; font-size: 18px; border-bottom: 0; }
+.inv-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.inv-actions .btn.wa { width: auto; flex: 1; }
+@media (max-width: 640px){ .invoice{padding:20px} .inv-buyer div{grid-template-columns:1fr;gap:0} .inv-meta{text-align:left} }
+@media print {
+  .top, .foot, .no-print, .toast, .skip, .page-title { display: none !important; }
+  body { background: #fff; } .page { padding: 0; }
+  .invoice { border: 0; border-radius: 0; padding: 0; }
+}
