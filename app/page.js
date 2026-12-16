@@ -13,7 +13,8 @@ const seed = [
   { id: 2, name: 'Mesin Rumput Elektrik', cat: 'TITL · Peralatan Taman', price: 499000, stock: 5, img: IMG.mesin, desc: 'Mesin pemotong rumput rakitan TITL dengan pelindung keselamatan. Diuji pembimbing sebelum dikirim.', tag: 'Uji Keselamatan' },
   { id: 3, name: 'Kaos Desain Kreatif', cat: 'DKV · Fashion', price: 149000, stock: 30, img: IMG.kaos, desc: 'Kaos bahan nyaman dengan desain grafis orisinal DKV. Bisa custom desain kelas & komunitas.', tag: 'Custom Desain' }
 ]
-const DEFAULT_WA = '6285875061912'
+const DEFAULT_WA = '6282326758759'
+const OLD_WA = ['62858','75061912'].join('') // nomor lama, dimigrasi otomatis
 const PAYMENTS = ['Transfer Bank', 'E-Wallet (DANA/OVO/GoPay)', 'QRIS', 'COD (Bayar di Tempat)']
 
 // Foto lama (Unsplash) yang mungkin masih tersimpan di localStorage pengunjung lama → ganti ke foto baru.
@@ -52,6 +53,7 @@ export default function Page() {
   const [q, setQ] = useState('')
   const [cat, setCat] = useState('Semua')
   const [toast, setToast] = useState('')
+  const [invoice, setInvoice] = useState(null)
   const loaded = useRef(false)
   const dialogRef = useRef(null)
   const lastFocus = useRef(null)
@@ -64,7 +66,7 @@ export default function Page() {
       if (s) {
         const d = JSON.parse(s)
         if (Array.isArray(d.products)) setProducts(d.products.map(p => (OLD_IMG[p.img] ? { ...p, img: OLD_IMG[p.img] } : p)))
-        if (typeof d.wa === 'string') setWa(d.wa)
+        if (typeof d.wa === 'string') setWa(d.wa.replace(/\D/g,'') === OLD_WA ? DEFAULT_WA : d.wa)
       }
       const c = localStorage.getItem('nafasya-cart')
       if (c) setCart(JSON.parse(c) || {})
@@ -125,14 +127,28 @@ export default function Page() {
     return n
   })
 
-  const message = () => {
-    const lines = items.map(x => `- ${x.p.name} x${x.qty} = ${rp(x.p.price * x.qty)}`).join('\n')
-    return `Halo Nafasya Store, saya mau pesan:\n${lines}\nTotal: ${rp(total)}\nNama: ${form.name}\nAlamat: ${form.addr}\nMetode pembayaran: ${form.pay}`
+  const message = (inv = invoice) => {
+    const src = inv ? inv.items : items.map(x => ({ name: x.p.name, price: x.p.price, qty: x.qty }))
+    const lines = src.map(x => `- ${x.name} x${x.qty} = ${rp(x.price * x.qty)}`).join('\n')
+    const head = inv ? `Halo Nafasya Store, saya mau pesan.\nInvoice: ${inv.no} (${inv.date})` : 'Halo Nafasya Store, saya mau pesan:'
+    return `${head}\n${lines}\nTotal: ${rp(inv ? inv.total : total)}\nNama: ${inv ? inv.name : form.name}\nAlamat: ${inv ? inv.addr : form.addr}\nMetode pembayaran: ${inv ? inv.pay : form.pay}`
   }
   const checkout = e => {
     e.preventDefault()
     if (!items.length) return
-    window.open(`https://wa.me/${wa.replace(/\D/g, '')}?text=${encodeURIComponent(message())}`, '_blank', 'noopener')
+    const now = new Date()
+    setInvoice({
+      no: 'NFS-' + now.getFullYear() + String(now.getMonth()+1).padStart(2,'0') + String(now.getDate()).padStart(2,'0') + '-' + String(now.getHours()).padStart(2,'0') + String(now.getMinutes()).padStart(2,'0') + String(now.getSeconds()).padStart(2,'0'),
+      date: now.toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' }),
+      items: items.map(x => ({ name: x.p.name, price: x.p.price, qty: x.qty })),
+      total, name: form.name, addr: form.addr, pay: form.pay
+    })
+    window.scrollTo({ top: 0 })
+  }
+  const sendWa = () => window.open(`https://wa.me/${wa.replace(/\D/g, '')}?text=${encodeURIComponent(message())}`, '_blank', 'noopener')
+  const downloadInvoice = () => {
+    const blob = new Blob([`NAFASYA STORE\nNOTA / INVOICE ${invoice.no}\n${invoice.date}\n\nNama: ${invoice.name}\nAlamat: ${invoice.addr}\nMetode pembayaran: ${invoice.pay}\n\n${invoice.items.map(x => `${x.name} x${x.qty} @ ${rp(x.price)} = ${rp(x.price*x.qty)}`).join('\n')}\n\nTOTAL: ${rp(invoice.total)}\n`], { type: 'text/plain;charset=utf-8' })
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `invoice-${invoice.no}.txt`; a.click(); URL.revokeObjectURL(a.href)
   }
 
   // Detail produk memakai <dialog> bawaan browser: fokus terkunci di dalam, Esc menutup.
@@ -254,7 +270,22 @@ export default function Page() {
         {view === 'cart' && (
           <section className="wrap page" aria-labelledby="judul-keranjang">
             <h1 id="judul-keranjang" className="page-title">Keranjang & Checkout</h1>
-            {items.length ? (
+            {invoice ? (
+              <div className="invoice-wrap">
+                <article className="invoice" aria-label="Nota invoice">
+                  <div className="inv-head"><div><p className="logo static inv-logo">nafasya<span>store</span></p><p className="muted">Nota / Invoice</p></div><div className="inv-meta"><b>{invoice.no}</b><span>{invoice.date}</span></div></div>
+                  <dl className="inv-buyer"><div><dt>Nama</dt><dd>{invoice.name}</dd></div><div><dt>Alamat</dt><dd>{invoice.addr}</dd></div><div><dt>Metode pembayaran</dt><dd>{invoice.pay}</dd></div></dl>
+                  <table className="inv-table"><thead><tr><th>Barang</th><th>Qty</th><th>Harga</th><th>Subtotal</th></tr></thead><tbody>{invoice.items.map((x,i)=>(<tr key={i}><td>{x.name}</td><td>{x.qty}</td><td>{rp(x.price)}</td><td>{rp(x.price*x.qty)}</td></tr>))}</tbody><tfoot><tr><td colSpan="3">Total</td><td>{rp(invoice.total)}</td></tr></tfoot></table>
+                  <p className="note">Terima kasih sudah belanja di Nafasya Store.</p>
+                </article>
+                <div className="inv-actions no-print">
+                  <button className="btn ghost" onClick={() => window.print()}>Cetak invoice</button>
+                  <button className="btn ghost" onClick={downloadInvoice}>Unduh invoice</button>
+                  <button className="btn wa" onClick={sendWa}><WaIcon /> Kirim ke WhatsApp toko</button>
+                  <button className="btn ghost" onClick={() => setInvoice(null)}>Kembali ke keranjang</button>
+                </div>
+              </div>
+            ) : items.length ? (
               <div className="cart-layout">
                 <ul className="cart-list" aria-label="Isi keranjang">
                   {items.map(x => (
@@ -299,8 +330,8 @@ export default function Page() {
                       </label>
                     ))}
                   </fieldset>
-                  <button type="submit" className="btn wa"><WaIcon /> Checkout via WhatsApp</button>
-                  <p className="note">Pesanan dikirim sebagai pesan WhatsApp ke toko. Pembayaran dikonfirmasi lewat chat.</p>
+                  <button type="submit" className="btn wa">Buat nota / invoice</button>
+                  <p className="note">Nota/invoice tampil dulu untuk dicetak atau diunduh, baru dikirim ke WhatsApp toko.</p>
                   <details className="preview">
                     <summary>Lihat isi pesan</summary>
                     <pre>{message()}</pre>
