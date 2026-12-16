@@ -1,1 +1,15 @@
-{"name":"nafasya-store","private":true,"scripts":{"dev":"next dev","build":"next build","start":"next start"},"dependencies":{"next":"15.5.9","react":"19.2.0","react-dom":"19.2.0"}}
+{
+  "name": "nafasya-store",
+  "private": true,
+  "version": "2.0.0",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "next": "15.5.9",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  }
+}
